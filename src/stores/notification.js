@@ -25,17 +25,25 @@ export const useNotificationStore = defineStore('notification', () => {
   let pollTimer = null
   let burstTimers = []
   let listenersAttached = false
+  let inFlightRequest = null
+  let lastFetchedAt = 0
 
   const unreadCount = computed(() => totalUnread.value)
 
   const knownIds = new Set()
   let initialFetchDone = false
 
-  async function fetchNotifications() {
+  function fetchNotifications({ force = false } = {}) {
     const token = localStorage.getItem('token') || (typeof document !== 'undefined' ? getCookie('token') : '')
-    if (!token) return
+    if (!token) return Promise.resolve()
 
-    try {
+    // Dashboard components can ask for the same data while mounting. Reuse
+    // the active request and avoid duplicate requests during first paint.
+    if (inFlightRequest) return inFlightRequest
+    if (!force && Date.now() - lastFetchedAt < 1200) return Promise.resolve()
+
+    inFlightRequest = (async () => {
+      try {
       const user = JSON.parse(localStorage.getItem('user') || '{}')
       const isAdmin = user.role === 'admin'
       const endpoint = isAdmin ? '/admin/notification?page=1&limit=50' : '/auth/user/notifications?page=1&limit=50'
@@ -84,7 +92,15 @@ export const useNotificationStore = defineStore('notification', () => {
       })
       initialFetchDone = true
 
-    } catch (_) {}
+      } catch (_) {
+        // Notification updates are non-critical and should never block the UI.
+      } finally {
+        lastFetchedAt = Date.now()
+        inFlightRequest = null
+      }
+    })()
+
+    return inFlightRequest
   }
 
   function incrementUnread(newNotification) {
@@ -133,16 +149,17 @@ export const useNotificationStore = defineStore('notification', () => {
     // Initial fetch immediately
     fetchNotifications()
 
-    // Burst syncs after 500ms, 1500ms, 3000ms, 5000ms to immediately catch async backend login notifications
+    // One delayed sync catches notifications created just after login without
+    // issuing four extra requests during the dashboard's first paint.
     clearBurstTimers()
-    const delays = [500, 1500, 3000, 5000]
+    const delays = [1500]
     burstTimers = delays.map((delay) => setTimeout(() => fetchNotifications(), delay))
 
-    // Background continuous polling every 6 seconds
+    // Socket.IO handles live updates; polling is a low-frequency fallback.
     if (!pollTimer) {
       pollTimer = setInterval(() => {
-        fetchNotifications()
-      }, 6000)
+        if (document.visibilityState === 'visible') fetchNotifications()
+      }, 15000)
     }
 
     if (!listenersAttached && typeof window !== 'undefined') {
