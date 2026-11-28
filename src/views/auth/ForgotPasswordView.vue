@@ -57,7 +57,7 @@ async function sendOtp() {
   error.value = ''
   success.value = ''
 
-  // Validate email with Joi forgotPasswordSchema
+  // Validate email before sending the request.
   const { error: validationError } = validate(forgotPasswordSchema, {
     email: email.value,
   })
