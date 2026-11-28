@@ -100,12 +100,15 @@ const toastStore = useToastStore()
 <style scoped>
 /* Positioned below the navbar/profile header (min-height 75px) */
 .toast-viewport {
-  position: fixed;
-  top: 86px;
-  right: 24px;
-  z-index: 999999;
-  pointer-events: none;
-  width: min(100% - 40px, 380px);
+	position: fixed;
+	top: 86px;
+	right: 24px;
+	z-index: 999999;
+	pointer-events: none;
+	width: min(100% - 40px, 380px);
+	max-height: calc(100dvh - 110px);
+	overflow-y: auto;
+	overscroll-behavior: contain;
 }
 
 .toast-list {
@@ -187,12 +190,15 @@ const toastStore = useToastStore()
 }
 
 .toast-message {
-  margin: 0;
-  font-size: 13px;
-  color: #64748b;
-  line-height: 1.45;
-  word-break: break-word;
-  white-space: pre-line;
+	margin: 0;
+	font-size: 13px;
+	color: #64748b;
+	line-height: 1.45;
+	word-break: break-word;
+	white-space: pre-line;
+	max-height: 150px;
+	overflow-y: auto;
+	padding-right: 2px;
 }
 
 .toast-close-btn {
@@ -273,11 +279,12 @@ const toastStore = useToastStore()
 }
 
 @media (max-width: 640px) {
-  .toast-viewport {
-    top: 76px;
-    right: 16px;
-    left: 16px;
-    width: auto;
-  }
+	.toast-viewport {
+		top: 76px;
+		right: 16px;
+		left: 16px;
+		width: auto;
+		max-height: calc(100dvh - 92px);
+	}
 }
 </style>
