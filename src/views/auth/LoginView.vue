@@ -80,7 +80,6 @@ import { setCookie } from '@/utils/cookies'
 import { useToastStore } from '@/stores/toast'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notification'
-import { initSocket } from '@/services/socket'
 
 const router = useRouter()
 const toast = useToastStore()
@@ -125,7 +124,7 @@ async function submit() {
   error.value = ''
   success.value = ''
 
-  // Validate inputs with Joi schema
+  // Validate inputs before sending the request.
   const { error: validationError } = validate(loginSchema, {
     email: email.value,
     password: password.value,
@@ -164,8 +163,10 @@ async function submit() {
     // Keep the login security record in history, but avoid showing the same
     // successful login twice as a toast after the user has just signed in.
     sessionStorage.setItem('omni-login-toast-suppression-until', String(Date.now() + 15000))
-    initSocket(true)
-    notifStore.startPolling()   // immediate fetch + burst syncs + 6s polling
+    import('@/services/socket')
+      .then(({ initSocket }) => initSocket(true))
+      .catch(() => {})
+    notifStore.startPolling()   // immediate fetch + one delayed sync + fallback polling
 
     success.value = 'Welcome back! You’re now securely signed in.'
     toast.success('Welcome back! You’re now securely signed in.', 'Login successful!')
