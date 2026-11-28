@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title desc">
+  <title id="title">OmniNotify mark</title>
+  <desc id="desc">Purple rounded square with two white notification stripes</desc>
+  <defs>
+    <linearGradient id="omninotify-gradient" x1="12" y1="8" x2="84" y2="88" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A77BFF" />
+      <stop offset="1" stop-color="#6430DF" />
+    </linearGradient>
+  </defs>
+  <rect width="96" height="96" rx="28" fill="url(#omninotify-gradient)" />
+  <rect x="22" y="28" width="54" height="13" rx="6.5" fill="#fff" transform="rotate(-20 49 34.5)" />
+  <rect x="22" y="51" width="54" height="13" rx="6.5" fill="#fff" transform="rotate(-20 49 57.5)" />
+</svg>
