@@ -17,27 +17,45 @@
 		</section>
 
 		<!-- Recruiter & Developer 1-Click Sandbox Widget -->
-		<DeveloperSandboxWidget />
+		<DeveloperSandboxWidget v-if="authStore.isAdmin" />
 	</div>
 </template>
 
 <script setup>
-import { onMounted, onUnmounted } from 'vue'
+import { defineAsyncComponent, onMounted, onUnmounted } from 'vue'
 import DashboardNavbar from './DashboardNavbar.vue'
 import SidebarDashboard from './SidebarDashboard.vue'
-import DeveloperSandboxWidget from '@/components/common/DeveloperSandboxWidget.vue'
-import { initSocket } from '@/services/socket'
+import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notification'
 import { isMobileSidebarOpen, closeMobileSidebar } from '@/utils/mobileNav'
 
+const DeveloperSandboxWidget = defineAsyncComponent(() => import('@/components/common/DeveloperSandboxWidget.vue'))
+
 const notifStore = useNotificationStore()
+const authStore = useAuthStore()
+
+let cancelRealtimeInit = null
 
 onMounted(() => {
-	initSocket()
 	notifStore.startPolling()
+
+	const initRealtime = () => {
+		import('@/services/socket')
+			.then(({ initSocket }) => initSocket())
+			.catch(() => {})
+	}
+
+	if (typeof window.requestIdleCallback === 'function') {
+		const idleId = window.requestIdleCallback(initRealtime, { timeout: 1500 })
+		cancelRealtimeInit = () => window.cancelIdleCallback(idleId)
+	} else {
+		const timeoutId = window.setTimeout(initRealtime, 0)
+		cancelRealtimeInit = () => window.clearTimeout(timeoutId)
+	}
 })
 
 onUnmounted(() => {
+	cancelRealtimeInit?.()
 	notifStore.stopPolling()
 })
 </script>
