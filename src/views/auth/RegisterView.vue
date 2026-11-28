@@ -120,7 +120,7 @@ async function submit() {
   error.value = ''
   success.value = ''
 
-  // Validate inputs with Joi registerSchema
+  // Validate inputs before sending the request.
   const { error: validationError } = validate(registerSchema, {
     full_name: form.value.full_name,
     phone_number: form.value.phone_number,
