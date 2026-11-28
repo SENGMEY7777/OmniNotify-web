@@ -1,9 +1,8 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import TablerIcon from '@/components/common/TablerIcon.vue'
 import { IconLogout2 } from '@tabler/icons-vue'
-import NotificationDropdown from './NotificationDropdown.vue'
 import { useNotificationStore } from '@/stores/notification'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
@@ -11,6 +10,8 @@ import { get, apiRequest } from '@/services/api'
 import { getAvatarUrl, DEFAULT_AVATAR } from '@/utils/avatar'
 import { initTheme, toggleTheme, isDark } from '@/utils/theme'
 import { isSidebarCollapsed, toggleSidebarCollapse, toggleMobileSidebar } from '@/utils/sidebarState'
+
+const NotificationDropdown = defineAsyncComponent(() => import('./NotificationDropdown.vue'))
 
 const router = useRouter()
 const notifStore = useNotificationStore()
@@ -76,6 +77,16 @@ function handleLiveNotification(event) {
 	const n = event?.detail
 	if (!n) return
 
+	// The login flow already shows a success toast. Background polling can
+	// surface the matching USER_LOGIN security record a moment later, so keep
+	// that record in the notification history without showing a duplicate toast.
+	const isLogin = n.event_type === 'USER_LOGIN'
+		|| n.type === 'USER_LOGIN'
+		|| String(n.title || '').toLowerCase().includes('security')
+		|| String(n.title || '').toLowerCase().includes('login')
+	const suppressLoginToastUntil = Number(sessionStorage.getItem('omni-login-toast-suppression-until') || 0)
+	if (isLogin && Date.now() < suppressLoginToastUntil) return
+
 	// If socket.js already showed a toast, skip to avoid duplicate
 	if (n._toastShown) return
 
@@ -86,7 +97,6 @@ function handleLiveNotification(event) {
 	setTimeout(() => seenPopupIds.delete(id), 8000)
 
 	// Show the popup toast (for manually dispatched events, e.g. from ManageNotificationView)
-	const isLogin = n.event_type === 'USER_LOGIN' || n.type === 'USER_LOGIN' || String(n.title || '').toLowerCase().includes('security') || String(n.title || '').toLowerCase().includes('login')
 	toast.addToast({
 		type: isLogin ? 'warning' : (n.priority === 'HIGH' || n.priority === 'CRITICAL' ? 'warning' : 'info'),
 		title: n.title || (isLogin ? '🔐 Security Alert: User Login' : '🔔 New Notification'),
@@ -116,7 +126,6 @@ function handleKeyDown(e) {
 onMounted(() => {
 	initTheme()
 	refreshUserProfile()
-	notifStore.fetchNotifications()
 	document.addEventListener('click', handleClickOutside)
 	window.addEventListener('new-notification', handleLiveNotification)
 	window.addEventListener('notification-status-changed', handleLiveNotification)
@@ -190,6 +199,7 @@ onBeforeUnmount(() => {
 					</button>
 				</div>
 				<NotificationDropdown
+					v-if="showNotifications"
 					:is-open="showNotifications"
 					@close="showNotifications = false"
 				/>
