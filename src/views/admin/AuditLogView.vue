@@ -33,6 +33,7 @@
                         v-model="filters.action"
                         class="form-select form-select-sm filter-select"
                         aria-label="Filter by action"
+                        @change="applyFilters"
                     >
                         <option value="">All Actions</option>
                         <option value="CREATE">CREATE</option>
@@ -108,7 +109,7 @@
                 <BasePagination
                     :page="pagination.page"
                     :total-pages="pagination.total_pages"
-                    :total="filteredRows.length"
+                    :total="pagination.total"
                     :limit="pagination.limit"
                     :loading="loading"
                     @change-page="handlePageChange"
@@ -120,7 +121,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import BaseTable from '@/components/common/BaseTable.vue'
 import BasePagination from '@/components/common/BasePagination.vue'
 import BaseStateCard from '@/components/common/BaseStateCard.vue'
@@ -152,31 +153,23 @@ const columns = [
 ]
 
 const filteredRows = computed(() => {
-    let list = rows.value || []
-    if (filters.value.action) {
-        list = list.filter(r => (r.action || '').toUpperCase().includes(filters.value.action.toUpperCase()))
-    }
-    return list
+    return rows.value || []
 })
 
-const paginatedRows = computed(() => {
-    const start = (pagination.value.page - 1) * pagination.value.limit
-    return filteredRows.value.slice(start, start + pagination.value.limit)
-})
-
-watch(filteredRows, (newList) => {
-    pagination.value.total = newList.length
-    pagination.value.total_pages = Math.ceil(newList.length / pagination.value.limit) || 1
-    if (pagination.value.page > pagination.value.total_pages) {
-        pagination.value.page = 1
-    }
-}, { immediate: true })
+const paginatedRows = computed(() => filteredRows.value)
 
 const auditStats = computed(() => {
-    const total = rows.value.length || Number(rawStats.value.total || 0)
-    const updates = rows.value.filter(r => (r.action || '').toUpperCase().includes('UPDATE')).length
-    const creates = rows.value.filter(r => (r.action || '').toUpperCase().includes('CREATE')).length
-    const deletes = rows.value.filter(r => (r.action || '').toUpperCase().includes('DELETE')).length
+    const total = Number(rawStats.value.total || pagination.value.total || 0)
+    const actionCounts = (rawStats.value.by_action || []).reduce((counts, row) => {
+        counts[String(row.action || '').toUpperCase()] = Number(row.total || 0)
+        return counts
+    }, {})
+    const countActions = (matcher) => Object.entries(actionCounts)
+        .filter(([action]) => matcher(action))
+        .reduce((sum, [, count]) => sum + count, 0)
+    const updates = countActions(action => action.includes('UPDATE'))
+    const creates = countActions(action => action.includes('CREATE'))
+    const deletes = countActions(action => action.includes('DELETE'))
 
     return [
         {
@@ -184,7 +177,7 @@ const auditStats = computed(() => {
             value: total.toLocaleString(),
             tone: 'purple',
             icon: 'arrow',
-            change: '+18.4%',
+            change: 'All records',
             changeTone: 'positive',
             subtitle: 'Recorded operations',
         },
@@ -193,7 +186,7 @@ const auditStats = computed(() => {
             value: (creates + updates).toLocaleString(),
             tone: 'green',
             icon: 'check',
-            change: `${creates} creations`,
+            change: `${creates + updates} operations`,
             changeTone: 'positive',
             subtitle: 'State modifications',
         },
@@ -256,48 +249,33 @@ function getEntityClass(entity) {
 }
 
 function handlePageChange(newPage) {
-    pagination.value.page = newPage
+    load(newPage)
 }
 
 function handleLimitChange(newLimit) {
-    pagination.value.limit = newLimit
-    pagination.value.page = 1
-    pagination.value.total_pages = Math.ceil(filteredRows.value.length / newLimit) || 1
+    load(1, newLimit)
+}
+
+function applyFilters() {
+    load(1)
 }
 
 function resetFilters() {
     filters.value.action = ''
+    load(1)
 }
 
-async function load() {
+async function load(page = 1, limit = pagination.value.limit) {
     loading.value = true
     error.value = ''
     try {
-        const candidates = [
-            '/admin/audit/audit-logs',
-            '/admin/audit/audit-logs?page=1&limit=10',
-            '/admin/audit/audit-log',
-            '/admin/audit/logs',
-            '/admin/audit/getLogs',
-            '/admin/audit/getAll',
-            '/admin/audit/getLog',
-            '/admin/audit',
-            '/admin/auditLog',
-            '/admin/audit-logs',
-        ]
+        const query = new URLSearchParams({
+            page: String(page),
+            limit: String(limit),
+        })
+        if (filters.value.action) query.set('action', filters.value.action)
 
-        let result = null
-        let successEndpoint = null
-        for (const ep of candidates) {
-            try {
-                const res = await get(ep)
-                if (res) {
-                    result = res
-                    successEndpoint = ep
-                    break
-                }
-            } catch (_) {}
-        }
+        const result = await get(`/admin/audit/audit-logs?${query.toString()}`)
 
         // Fetch stats
         try {
@@ -310,18 +288,16 @@ async function load() {
             } catch (_) {}
         }
 
-        let list = []
-        if (Array.isArray(result)) {
-            list = result
-        } else if (result && typeof result === 'object') {
-            list = result.audit_logs || result.logs || result.data || result.records || result.rows || result.items || []
-        }
+        const list = Array.isArray(result)
+            ? result
+            : (result?.audit_logs || result?.logs || result?.records || result?.rows || result?.items || [])
         rows.value = Array.isArray(list) ? list : []
-        pagination.value.total = rows.value.length
-        pagination.value.total_pages = Math.ceil(rows.value.length / pagination.value.limit) || 1
-
-        if (!successEndpoint && !rows.value.length) {
-            error.value = 'Endpoint not found or no audit logs returned.'
+        const serverPagination = result?.pagination || {}
+        pagination.value = {
+            page: Number(serverPagination.page || page),
+            limit: Number(serverPagination.limit || limit),
+            total: Number(serverPagination.total || 0),
+            total_pages: Number(serverPagination.total_pages || 1),
         }
     } catch (e) {
         error.value = e.message
