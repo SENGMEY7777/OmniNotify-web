@@ -9,14 +9,15 @@
 	>
 		<!-- Top Section: Brand / Theme -->
 		<div class="rail-top">
-						<RouterLink v-if="isAdmin" class="rail-brand d-flex align-items-center gap-3" :to="{ name: 'admin-dashboard' }" aria-label="Fundex home" @click="closeMobileSidebar">
-							<div class="brand-mark" aria-hidden="true"><i class="brand-mark-shape"></i></div>
-							<span v-if="!isSidebarCollapsed" class="brand-name">Fundex</span>
-						</RouterLink>
-						<RouterLink v-else class="rail-brand d-flex align-items-center gap-3" :to="{ name: 'user-dashboard' }" aria-label="Fundex home" @click="closeMobileSidebar">
-							<div class="brand-mark" aria-hidden="true"><i class="brand-mark-shape"></i></div>
-							<span v-if="!isSidebarCollapsed" class="brand-name">Fundex</span>
-						</RouterLink>
+			<RouterLink
+				class="rail-brand"
+				:to="{ name: isAdmin ? 'admin-dashboard' : 'user-dashboard' }"
+				aria-label="OmniNotify home"
+				@click="closeMobileSidebar"
+			>
+				<img :src="OmniNotifyMark" alt="" class="brand-mark" />
+				<span v-if="!isSidebarCollapsed" class="brand-name">OMNINOTIFY</span>
+			</RouterLink>
 		</div>
 
 		<!-- Navigation Icons -->
@@ -323,6 +324,7 @@ import { useToastStore } from '@/stores/toast'
 import { useNotificationStore } from '@/stores/notification'
 import { removeCookie } from '@/utils/cookies'
 import { isSidebarCollapsed, isMobileSidebarOpen, closeMobileSidebar } from '@/utils/sidebarState'
+import OmniNotifyMark from '@/assets/omninotify-mark.svg'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -488,10 +490,10 @@ onUnmounted(() => {
 }
 
 .sidebar-rail.is-expanded .brand-name {
-	font-size: 22px;
+	font-size: 18px;
 	font-weight: 800;
-	color: #0f172a;
-	letter-spacing: -0.5px;
+	color: #6f4de1;
+	letter-spacing: 0.06em;
 	white-space: nowrap;
 }
 
@@ -555,7 +557,7 @@ onUnmounted(() => {
 
 
 :global([data-theme="dark"] .sidebar-rail.is-expanded .brand-name) {
-	color: #f8fafc !important;
+	color: #a78bfa !important;
 }
 
 /* Brand */
@@ -578,43 +580,9 @@ onUnmounted(() => {
 .brand-mark {
 	width: 44px;
 	height: 44px;
-	position: relative;
 	display: block;
-	overflow: hidden;
-	border-radius: 12px;
-	background: linear-gradient(135deg, #8751ff 0%, #6366f1 100%);
+	border-radius: 13px;
 	box-shadow: 0 4px 14px rgba(135, 81, 255, 0.35);
-}
-
-.brand-mark::before,
-.brand-mark::after,
-.brand-mark-shape {
-	content: "";
-	position: absolute;
-	background: #fff;
-}
-
-.brand-mark::before {
-	width: 14px;
-	height: 14px;
-	top: 6px;
-	left: 15px;
-	border-radius: 50%;
-}
-
-.brand-mark::after {
-	width: 12px;
-	height: 12px;
-	top: 5px;
-	right: 4px;
-}
-
-.brand-mark-shape {
-	width: 23px;
-	height: 10px;
-	right: 0;
-	bottom: 11px;
-	transform: rotate(42deg);
 }
 
 /* Nav */
@@ -989,14 +957,16 @@ onUnmounted(() => {
 	.sidebar-rail .rail-brand {
 		display: flex !important;
 		align-items: center !important;
+		flex-direction: row !important;
 		gap: 12px !important;
 	}
 
 	.sidebar-rail .brand-name {
 		display: inline-block !important;
-		font-size: 22px;
+		font-size: 18px;
 		font-weight: 800;
-		color: #0f172a;
+		color: #6f4de1;
+		letter-spacing: 0.06em;
 	}
 
 	.sidebar-rail .rail-link {
