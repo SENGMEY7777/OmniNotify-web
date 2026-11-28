@@ -123,7 +123,7 @@ async function resetPassword() {
   error.value = ''
   success.value = ''
 
-  // Validate inputs with Joi resetPasswordSchema
+  // Validate inputs before sending the request.
   const { error: validationError } = validate(resetPasswordSchema, {
     email: form.value.email,
     otp: form.value.otp,
