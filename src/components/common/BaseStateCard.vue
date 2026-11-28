@@ -3,7 +3,7 @@
 		<div
 			v-for="stat in stats"
 			:key="stat.label"
-			:class="stats.length === 3 ? 'col-12 col-md-4' : (stats.length === 2 ? 'col-12 col-md-6' : 'col-12 col-sm-6 col-lg-3')"
+			:class="stats.length === 3 ? 'col-12 col-md-4' : (stats.length === 2 ? 'col-12 col-md-6' : 'col-3')"
 		>
 			<article
 				class="stat-card"
