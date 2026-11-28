@@ -1,4 +1,4 @@
-import defaultAvatarImg from '@/assets/images/default-avatar.png'
+import defaultAvatarImg from '@/assets/default-avatar.svg'
 
 export const DEFAULT_AVATAR = defaultAvatarImg
 
